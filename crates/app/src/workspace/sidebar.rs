@@ -1030,7 +1030,18 @@ impl Sidebar {
                     .flatten(),
             )
             .child(self.render_places_and_tabs(cx))
-            .child(self.render_sidebar_footer(cx));
+            .child(self.render_sidebar_footer(cx))
+            // Terminal style: the sidebar sits in a bordered box, set in from the window's edges.
+            .border_1()
+            .border_color(theme::text_subtle());
+        let body = div()
+            .flex_1()
+            .min_h_0()
+            .w_full()
+            .flex()
+            .flex_col()
+            .p(theme::s_8())
+            .child(body);
         self.expand_cue.slide(
             body,
             window,

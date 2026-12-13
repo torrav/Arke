@@ -543,6 +543,8 @@ impl Explorer {
                     .map(|(_, rename)| rename.clone());
                 let is_selected = self.selection.contains(&entry.name);
                 let is_cursor = cursor == Some(ix) && !(single && is_selected);
+                // Terminal style: a selected row is drawn inverted, black text on white.
+                theme::set_inverted(is_selected);
                 let check = self
                     .display
                     .show_checkboxes
@@ -601,6 +603,7 @@ impl Explorer {
                     .into_any_element()
             })
             .collect();
+        theme::set_inverted(false);
         if let Some(bench) = self.bench.as_mut() {
             bench.record_rows(started.elapsed());
         }

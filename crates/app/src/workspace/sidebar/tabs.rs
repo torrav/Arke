@@ -8,7 +8,7 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use super::{Sidebar, here_layer, here_look};
+use super::Sidebar;
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::components::{IconButton, IconButtonSize};
@@ -391,6 +391,8 @@ impl Sidebar {
             return div().into_any_element();
         };
         let active = ix == tabs.active;
+        // Terminal style: the active tab is drawn inverted, black text on white.
+        let _inverted = theme::invert_while(active);
         let split = tab.is_split();
         let group = SharedString::from(format!("tab-{ix}"));
         let titles = tab.titles.clone();
@@ -442,9 +444,22 @@ impl Sidebar {
             .when(active, |d| {
                 // Drawn by the tab once its highlight has travelled here (#605).
                 let glide = &self.tabs_glide;
-                d.when(!glide.moving(), |d| d.child(here_layer()))
-                    .child(glide.mark(here_look()))
-                    .text_color(theme::text())
+                d.when(!glide.moving(), |d| {
+                    d.child(
+                        div()
+                            .absolute()
+                            .top_0()
+                            .left_0()
+                            .size_full()
+                            .bg(theme::signal()),
+                    )
+                })
+                .child(glide.mark(crate::motion::Look {
+                    fill: theme::signal(),
+                    line: None,
+                    radius: theme::r_8(),
+                }))
+                .text_color(theme::text())
             })
             // Asked for again in the background (middle click): fades out from the accent color.
             .when_some(tab.flash, |d, serial| {
@@ -527,8 +542,11 @@ impl Sidebar {
             row.children(self.tab_halves(ix, active.then_some(tab.active_pane), titles))
         } else {
             let title = titles.into_iter().next().unwrap_or_default();
+            // Terminal style: tmux's window names, `1:home`, with no icon.
+            let title: SharedString =
+                format!("{}:{}", ix + 1, title.to_string().to_lowercase()).into();
             // Home, Settings and Recycle Bin use their own page icon.
-            let icon = match tab.page {
+            let _icon = match tab.page {
                 Some(icon) => svg()
                     .path(icon.path())
                     .size(theme::icon())
@@ -548,7 +566,7 @@ impl Sidebar {
                     .child(title)
                     .into_any_element(),
             };
-            row.gap(theme::s_8()).child(icon).child(title)
+            row.gap(theme::s_8()).child(title)
         };
         let row = if tab.pinned {
             // Pinned: a pin instead of the close button, always shown; clicking it unpins.

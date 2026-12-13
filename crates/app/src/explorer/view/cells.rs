@@ -76,7 +76,8 @@ pub(in crate::explorer) fn row_wash(
         } else {
             theme::clear()
         })
-        .when(is_selected, |d| d.bg(theme::list_selection(focused)))
+        // Terminal style: solid white under a selected row, whose text is black.
+        .when(is_selected, |d| d.bg(theme::signal()))
         .when(!is_selected, |d| {
             d.group_hover(group.clone(), |s| s.bg(theme::wash()))
         })

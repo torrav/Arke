@@ -82,12 +82,23 @@ impl super::sidebar::Sidebar {
             .gap(theme::s_8())
             .rounded(theme::r_8())
             .cursor_pointer()
-            .when(open, |d| d.bg(theme::selection()).text_color(theme::text()))
+            // Terminal style: inverted while Home is open, black on white.
+            .when(open, |d| d.bg(theme::signal()).text_color(theme::on_signal()))
             .when(!open, |d| {
                 d.text_color(theme::text_muted())
                     .hover(|s| s.bg(theme::wash()).text_color(theme::text()))
             })
-            .child(crate::assets::tinted(Icon::KfHome, theme::icon(), theme::text()))
+            .child(if open {
+                // Plain and black on the white highlight; the colored house would show grey.
+                gpui::svg()
+                    .path(Icon::KfHome.path())
+                    .size(theme::icon())
+                    .flex_none()
+                    .text_color(theme::on_signal())
+                    .into_any_element()
+            } else {
+                crate::assets::tinted(Icon::KfHome, theme::icon(), theme::text())
+            })
             .child(t!("home.title").into_owned())
             .on_click(self.on_window(move |this, e: &ClickEvent, window, cx| {
                 // Home while it is shown stays: closing it would close the tab that was
@@ -658,6 +669,8 @@ impl Workspace {
                         .mb(theme::paper_gap())
                         .rounded(theme::r_paper())
                         .bg(theme::paper())
+                        .border_1()
+                        .border_color(theme::text_subtle())
                         .shadow(theme::elev_2())
                         .overflow_hidden()
                         .child(path_row)

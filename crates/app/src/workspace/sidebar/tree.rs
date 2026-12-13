@@ -388,6 +388,8 @@ impl Sidebar {
             // F6 lands here when the current folder's own row isn't shown.
             self.keys.note_ancestor(path.components().count(), &key);
         }
+        // Terminal style: the current folder's row is drawn inverted, black text on white.
+        theme::set_inverted(here);
         let row = div()
                 .id(key.clone())
                 .a11y_lazy(gpui::Role::TreeItem, || label.clone())
@@ -417,7 +419,7 @@ impl Sidebar {
                 // travelled here (#605).
                 .when(here, |d| {
                     let glide = &self.places_glide;
-                    d.when(!glide.moving(), |d| d.bg(theme::selection()))
+                    d.when(!glide.moving(), |d| d.bg(theme::signal()))
                         .child(glide.mark(row_look()))
                 })
                 .when(!here, |d| d.hover(|s| s.bg(theme::wash())))
@@ -513,6 +515,7 @@ impl Sidebar {
                         cx.new(|_| Tooltip(text.into_owned().into())).into()
                     })
                 });
+        theme::set_inverted(false);
         // Only made while the keyboard is in the sidebar or a screen reader is attached.
         let at = shared;
         let row_menu = Rc::clone(&at);
@@ -1463,7 +1466,7 @@ fn tree_label(label: String, space: Option<DriveSpace>) -> impl IntoElement {
 /// How the current folder's row looks in the tree: the neutral selection.
 fn row_look() -> crate::motion::Look {
     crate::motion::Look {
-        fill: theme::selection(),
+        fill: theme::signal(),
         line: None,
         radius: theme::r_8(),
     }

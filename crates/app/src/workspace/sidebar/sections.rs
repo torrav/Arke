@@ -163,37 +163,31 @@ impl Sidebar {
     }
 }
 
-/// Section heading: its icon, then its title, a row as tall as the sidebar's rows in every
-/// density. `id` names the icon's debug selector (`{id}-icon`).
+/// Section heading, terminal style: the title in lower case on a line, like a box's legend
+/// (`── favorites ──────`). The icon is left out; `icon` is kept so callers don't change.
 pub(super) fn section_label(
     id: &'static str,
     icon: Icon,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
+    let _ = icon;
     let text: SharedString = text.into();
+    let text = SharedString::from(text.to_lowercase());
+    let rule = || div().h(px(1.)).bg(theme::line_strong());
     div()
-        .flex_none()
+        .debug_selector(move || format!("{id}-label"))
+        .flex_1()
+        .min_w_0()
         .h(theme::h_row_side())
         .flex()
         .items_center()
-        .gap(theme::s_8())
+        .gap(theme::s_6())
         .px(theme::s_8())
-        // Section heading (like Files): item size, semibold and full ink, so the groups read as
-        // headings rather than captions; the weight alone sets them apart from the items. The
-        // icon is plain and muted, so it marks the group without competing with the colored
-        // place icons of the rows.
-        .text_size(theme::fs_14())
-        .font_weight(theme::FW_STRONG)
-        .text_color(theme::text())
-        .child(
-            svg()
-                .debug_selector(move || format!("{id}-icon"))
-                .path(icon.path())
-                .flex_none()
-                .size(theme::icon())
-                .text_color(theme::text_muted()),
-        )
-        .child(text)
+        .text_size(theme::fs_12())
+        .text_color(theme::text_subtle())
+        .child(rule().flex_none().w(theme::s_8()))
+        .child(div().flex_none().child(text))
+        .child(rule().flex_1().min_w(theme::s_8()))
 }
 
 /// The hairline that sets a section apart from what is above it. Not part of the heading, so
@@ -206,7 +200,6 @@ pub(super) fn section_rule(id: &'static str) -> AnyElement {
         .px(theme::s_8())
         .flex()
         .items_center()
-        .child(div().w_full().h(px(1.)).bg(theme::line()))
         .into_any_element()
 }
 

@@ -326,6 +326,9 @@ impl Render for Explorer {
                     .mb(theme::paper_gap())
                     .rounded(theme::r_paper())
                     .bg(theme::paper())
+                    // Terminal style: the file list sits in a bordered box like the sidebar's.
+                    .border_1()
+                    .border_color(theme::text_subtle())
                     .shadow(theme::elev_2())
                     .children(backdrop_layer())
                     // Split view: the active side's paper is faintly tinted too, under its rows,

@@ -347,13 +347,13 @@ fn by_room(compact: f32, standard: f32, comfortable: f32) -> Pixels {
 /// split tab and before its shared preview. About what Edge leaves around its page; the same
 /// when maximized or snapped, as in Edge.
 pub fn paper_gap() -> Pixels {
-    by_room(2., 4., 8.)
+    by_room(8., 8., 8.)
 }
 
 /// The paper's corner radius. It shrinks with [`paper_gap`] so the paper's corner keeps close to
 /// the window's own (8 px) corner; a large radius in a thin gap looks loose.
 pub fn r_paper() -> Pixels {
-    by_room(6., 8., 12.)
+    by_room(0., 0., 0.)
 }
 
 // --- The file list's insets (#448) ---
@@ -534,13 +534,13 @@ scaled!(icon_sm, 12.);
 // --- Radii: outer - padding = inner ---
 
 // Controls up to 24 px (subtle buttons, small icon buttons, chips), badges, keycaps, thumbnails.
-scaled!(r_4, 4.);
+scaled!(r_4, 0.);
 // Controls from 26 to 32 px (buttons, text boxes), rows, menu rows, cards.
-scaled!(r_8, 8.);
+scaled!(r_8, 0.);
 // Floating surfaces: menus, dropdown lists, flyouts, dialogs, toasts.
-scaled!(r_12, 12.);
+scaled!(r_12, 0.);
 /// Pills, progress bars.
-pub const R_FULL: Pixels = px(999.);
+pub const R_FULL: Pixels = px(0.);
 /// Line height (relative to the font size) for text in a box shorter than the default line
 /// (1.618): the rename box in a compact row. Still above the UI fonts' ascent plus descent
 /// (about 1.33 for Segoe UI and the CJK fallbacks), so nothing is cut off.
@@ -735,7 +735,7 @@ pub(crate) const LIGHT: Palette = Palette {
     a_signal_wash: 0.12,
     a_fill_disabled: 0.12,
     kind_l: 0.60,
-    kind_c: 0.15,
+    kind_c: 0.0,
 };
 
 /// Dark: a near-black ground with small steps up for paper and floating layers, and text well
@@ -743,33 +743,33 @@ pub(crate) const LIGHT: Palette = Palette {
 /// roles still meet their targets. Contrast on surface/ground: muted 7.2/7.6, subtle 4.6/4.8,
 /// signal 7.8/8.4.
 pub(crate) const DARK: Palette = Palette {
-    ground: hex(0x101012),
-    surface: hex(0x18191b),
+    ground: hex(0x000000),
+    surface: hex(0x111111),
     // Floating layers sit clearly above the paper.
-    overlay: hex(0x222326),
-    ink: hex(0xcdd0d5),
+    overlay: hex(0x1a1a1a),
+    ink: hex(0xd0d0d0),
     // Tailwind orange-400: saturated orange, not salmon.
-    signal: hex(0xfb923c),
+    signal: hex(0xffffff),
     danger: hex(0xf07a8c),
     danger_surface: hex(0x331e20),
     synced: hex(0x6ccb5f),
     diff_unique: hex(0x60cdff),
     diff_changed: hex(0xf2c661),
-    on_signal: hex(0x1a0f0a),
+    on_signal: hex(0x000000),
     veil: hex(0x000000),
     frame_tint: 0.,
     a_muted: 0.77,
     a_subtle: 0.58,
     a_disabled: 0.34,
-    a_line: 0.08,
-    a_line_strong: 0.16,
+    a_line: 0.14,
+    a_line_strong: 0.26,
     a_wash: 0.045,
     a_wash_strong: 0.08,
     // The signal is bright, so its wash stays low (text on it stays above 9.5:1).
     a_signal_wash: 0.10,
     a_fill_disabled: 0.10,
     kind_l: 0.74,
-    kind_c: 0.12,
+    kind_c: 0.0,
 };
 
 /// Dark, gray: the dark theme of Arke 0.4 and earlier, a softer gray with white text, kept for
@@ -1422,7 +1422,8 @@ pub fn paper() -> Rgba {
         return hex(WHITE);
     }
     if !mica() {
-        return surface();
+        // Terminal style: the paper is as black as the window; its border sets it apart.
+        return ground();
     }
     let base = paper_tint(2).unwrap_or_else(|| {
         hex(if is_dark() {
@@ -1576,7 +1577,46 @@ pub fn clear() -> Rgba {
 
 /// Body text.
 pub fn text() -> Rgba {
-    p().ink
+    ink()
+}
+
+thread_local! {
+    /// Set while a selected file row is built: its text turns black on the white highlight.
+    static INVERTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Turns the text colors black (on) or back (off) for what is built next on this thread, for a
+/// selected row drawn inverted: white highlight, black text.
+pub fn set_inverted(on: bool) {
+    INVERTED.with(|c| c.set(on));
+}
+
+/// Keeps the text colors black until dropped (see [`invert_while`]).
+pub struct InvertGuard(bool);
+
+impl Drop for InvertGuard {
+    fn drop(&mut self) {
+        if self.0 {
+            set_inverted(false);
+        }
+    }
+}
+
+/// Turns the text colors black while `on`, until the returned guard is dropped.
+pub fn invert_while(on: bool) -> InvertGuard {
+    if on {
+        set_inverted(true);
+    }
+    InvertGuard(on)
+}
+
+/// The ink text is drawn in: black while [`set_inverted`] is on.
+fn ink() -> Rgba {
+    if INVERTED.with(std::cell::Cell::get) {
+        p().on_signal
+    } else {
+        p().ink
+    }
 }
 /// The dark theme's text color, whatever theme is showing (for icons made once, drawn only on dark).
 pub fn dark_text() -> Rgba {
@@ -1584,11 +1624,11 @@ pub fn dark_text() -> Rgba {
 }
 /// Secondary (>= 7:1): dates, types, sizes.
 pub fn text_muted() -> Rgba {
-    alpha(p().ink, p().a_muted)
+    alpha(ink(), p().a_muted)
 }
 /// Tertiary (>= 4.5:1): column headers, captions and hints, shortcut hints, empty states' icons.
 pub fn text_subtle() -> Rgba {
-    alpha(p().ink, p().a_subtle)
+    alpha(ink(), p().a_subtle)
 }
 /// Tertiary text on floating surfaces (Quick Look's details line and key hints): the dark
 /// overlay is lighter than the paper, so the subtle ink is lifted a little to keep 4.5:1.
@@ -1698,10 +1738,11 @@ pub const USAGE_DANGER: f32 = 0.9;
 /// red when nearly full. A gray bar left the accent nowhere on Home, so a new accent looked like it
 /// did nothing (#716).
 pub fn usage_fill(used: f32) -> Rgba {
+    // Monochrome: grey while there is room, white once the drive is nearly full.
     if used > USAGE_DANGER {
-        danger()
-    } else {
         signal()
+    } else {
+        text_subtle()
     }
 }
 /// Error InfoBar fill; text on it stays `text()` (>= 10:1), only the icon uses `danger()`.
@@ -2017,7 +2058,7 @@ pub fn elev_thumb() -> Vec<BoxShadow> {
 /// Two-tone folder colors (same in both themes).
 pub fn folder_colors() -> (Rgba, Rgba) {
     static C: OnceLock<(Rgba, Rgba)> = OnceLock::new();
-    *C.get_or_init(|| (oklch(0.74, 0.14, 75.), oklch(0.85, 0.14, 87.)))
+    *C.get_or_init(|| (oklch(0.55, 0., 75.), oklch(0.72, 0., 87.)))
 }
 
 /// Large folder art (grid, preview), same in both themes: the back panel a little deeper than the
@@ -2027,9 +2068,9 @@ pub fn folder_depth_colors() -> (Rgba, Rgba, Rgba) {
     static C: OnceLock<(Rgba, Rgba, Rgba)> = OnceLock::new();
     *C.get_or_init(|| {
         (
-            oklch(0.72, 0.14, 72.),
+            oklch(0.52, 0., 72.),
             page_colors().0,
-            oklch(0.92, 0.09, 92.),
+            oklch(0.88, 0., 92.),
         )
     })
 }

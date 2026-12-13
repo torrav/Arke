@@ -1230,10 +1230,25 @@ impl Explorer {
                     }),
                 )
             })
+            // Terminal style: the path reads as a shell prompt, `user@arke:/C:/Users/ $`.
+            .child(
+                div()
+                    .flex_none()
+                    .pl(theme::s_6())
+                    .text_color(theme::text_subtle())
+                    .child(prompt_user()),
+            )
             .children(lead)
             .child(div().flex().items_center().min_w_0().children(crumbs))
             .children(search_tag)
             .children(tail)
+            .child(
+                div()
+                    .flex_none()
+                    .pl(theme::s_4())
+                    .text_color(theme::text_subtle())
+                    .child("$"),
+            )
             // The blank end: a click edits the path. Tooltip only here, so it doesn't cover the
             // menus from segments and ›.
             .child(
@@ -1756,15 +1771,13 @@ fn home_crumb() -> AnyElement {
         .min_w_0()
         .child(
             div()
-                .px(theme::s_6())
+                .px(theme::s_2())
                 .py(theme::s_2())
                 .whitespace_nowrap()
                 .min_w_0()
                 .truncate()
-                .text_size(theme::fs_15())
-                .font_weight(theme::FW_STRONG)
                 .text_color(theme::text())
-                .child(t!("home.title").into_owned()),
+                .child(t!("home.title").into_owned().to_lowercase()),
         )
         .into_any_element()
 }
@@ -1789,7 +1802,7 @@ fn crumb_piece(
         .id(("crumb", i))
         .a11y_lazy(gpui::Role::Link, || label.clone())
         .relative()
-        .px(theme::s_6())
+        .px(theme::s_2())
         .py(theme::s_2())
         .rounded(theme::r_4())
         .cursor_pointer()
@@ -1797,11 +1810,7 @@ fn crumb_piece(
         // When space runs out earlier segments truncate first; the current folder truncates last.
         .min_w_0()
         .truncate()
-        .when(is_last, |d| {
-            d.text_size(theme::fs_15())
-                .font_weight(theme::FW_STRONG)
-                .text_color(theme::text())
-        })
+        .when(is_last, |d| d.text_color(theme::text()))
         .when(!is_last, |d| d.text_color(theme::text_muted()))
         .hover(|s| s.bg(theme::wash_strong()).text_color(theme::text()))
         .drop_target(place)
@@ -1935,24 +1944,40 @@ fn chevron_button(
     chevron(id, open, label)
 }
 
+/// The prompt's start: the Windows user's name, `name@arke:`.
+fn prompt_user() -> SharedString {
+    let user = std::env::var("USERNAME").unwrap_or_else(|_| "user".to_owned());
+    format!("{}@arke:", user.to_lowercase()).into()
+}
+
 /// A › of the path bar: rotates to ⌄ while its menu is open.
 fn chevron(
     id: impl Into<gpui::ElementId>,
     open: bool,
     label: impl Into<SharedString>,
 ) -> gpui::Stateful<gpui::Div> {
-    // A small icon button that stays pressed while its menu is open, its › turned down.
-    crate::components::IconButton::new(id, Icon::ChevronRight, label)
-        .size(crate::components::IconButtonSize::Small)
-        .icon_color(theme::text_subtle())
-        .selected(open)
-        .expanded(open)
-        .turn(if open {
-            std::f32::consts::FRAC_PI_2
+    // Terminal style: a "/" between the levels, as in a shell's path, lit while its menu is
+    // open. As wide as the small icon button it replaces, so the levels' widths still add up.
+    let label: SharedString = label.into();
+    div()
+        .id(id)
+        .a11y_button(label)
+        .flex_none()
+        .w(theme::s_20())
+        .h(theme::s_20())
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .text_size(theme::fs_14())
+        .text_color(if open {
+            theme::text()
         } else {
-            0.
+            theme::text_subtle()
         })
-        .into_div()
+        .when(open, |d| d.bg(theme::wash_strong()))
+        .hover(|s| s.text_color(theme::text()))
+        .child("/")
 }
 
 fn menu_panel(id: &'static str) -> gpui::Stateful<gpui::Div> {

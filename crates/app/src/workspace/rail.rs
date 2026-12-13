@@ -533,7 +533,9 @@ impl Sidebar {
         }
         Some(
             marks::mark(div(), Mark::SidebarTop)
-                .w(theme::sidebar_full_width())
+                // Terminal style: as wide as the sidebar's box, which is set in from its column,
+                // so the sidebar's button at the end isn't cut by the box's edge.
+                .w_full()
                 .h(theme::h_bar())
                 .flex_none()
                 .flex()
